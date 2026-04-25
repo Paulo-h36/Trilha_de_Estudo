@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Tático PMES - Completo</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --bg-color: #1e272e; --card-bg: #2f3640; --text-color: #dcdde1; --accent-color: #7f8c8d; --border-color: #57606f; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; }
+        #dashboard-wrapper, #admin-view { display: none; }
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1e272e; display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-card { background: #2f3640; padding: 40px; border-radius: 8px; text-align: center; border: 1px solid #57606f; width: 300px; }
+        .login-card input { width: 100%; padding: 12px; margin: 10px 0; background: #1e272e; border: 1px solid #57606f; color: white; border-radius: 4px; box-sizing: border-box; }
+        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 1400px; margin: auto; }
+        .card { background: var(--card-bg); border-radius: 8px; border: 1px solid #57606f; padding: 20px; height: 600px; display: flex; flex-direction: column; }
+        .scroll-list { flex: 1; overflow-y: auto; margin-top: 10px; padding-right: 10px; }
+        /* Grid ajustado para os gráficos ficarem lado a lado */
+        .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; max-width: 1400px; margin: 40px auto; }
+        .stat-card { background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid #57606f; }
+        .chart-box { width: 100%; height: 250px; position: relative; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; color: white; font-size: 0.9em; }
+        th, td { border: 1px solid #57606f; padding: 8px; text-align: center; }
+        button { background: var(--accent-color); border: none; padding: 10px 15px; color: white; cursor: pointer; font-weight: bold; border-radius: 4px; }
+        button:hover { background: #95a5a6; }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-card">
+            <h3>ACESSO TÁTICO</h3>
+            <input type="text" id="userInput" placeholder="Usuário">
+            <input type="password" id="passInput" placeholder="Senha">
+            <button onclick="auth('login')">ACESSAR</button>
+            <button onclick="auth('register')" style="background:#57606f;">CADASTRAR</button>
+        </div>
+    </div>
+
+    <div id="admin-view" style="max-width: 1000px; margin: auto; padding-top: 50px;">
+        <header style="display:flex; justify-content: space-between; align-items:center;">
+            <h1>Painel do Administrador</h1>
+            <button onclick="location.reload()">SAIR</button>
+        </header>
+        <div class="stat-card" style="margin-bottom:20px;">
+            <h3>Ranking de Elite (Top 3)</h3>
+            <div id="rankingList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+        <div class="stat-card">
+            <h3>Desenvolvimento Coletivo</h3>
+            <div class="chart-box"><canvas id="adminChart"></canvas></div>
+        </div>
+        <div class="stat-card" style="margin-top:20px;">
+            <h3>Usuários Cadastrados</h3>
+            <table id="adminUserTable"><thead><tr><th>Usuário</th><th>Progresso</th><th>Ação</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+    <div id="dashboard-wrapper">
+        <header style="text-align: center; margin-bottom: 30px;"><h1>Trilha de Estudos - PMES</h1></header>
+        <div class="container">
+            <div class="card"><h3>Língua Portuguesa</h3><div class="scroll-list" id="list-lp"></div></div>
+            <div class="card"><h3>Raciocínio Lógico</h3><div class="scroll-list" id="list-rlm"></div></div>
+            <div class="card"><h3>Geografia</h3><div class="scroll-list" id="list-geo"></div></div>
+            <div class="card"><h3>História</h3><div class="scroll-list" id="list-hist"></div></div>
+            
+            <div class="card" style="grid-column: 1 / -1; height: auto;">
+                <h3>Cronograma de Estudos Semanal</h3>
+                <div class="scroll-list" style="overflow-x: auto;">
+                    <table>
+                        <thead><tr><th>Semana</th><th>Segunda</th><th>Terça</th><th>Quarta</th><th>Quinta</th><th>Sexta</th><th>Sábado</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>Geografia</td><td>Português</td><td>Matemática</td><td>História</td><td>Português</td><td>Redação</td></tr>
+                            <tr><td>2</td><td>Matemática</td><td>História</td><td>Português</td><td>Geografia</td><td>História</td><td>Redação</td></tr>
+                            <tr><td>3</td><td>Português</td><td>Matemática</td><td>Geografia</td><td>História</td><td>Geografia</td><td>Redação</td></tr>
+                            <tr><td>4</td><td>História</td><td>Geografia</td><td>Português</td><td>Matemática</td><td>Português</td><td>Redação</td></tr>
+                            <tr><td>5</td><td>Geografia</td><td>História</td><td>Matemática</td><td>Português</td><td>Geografia</td><td>Redação</td></tr>
+                            <tr><td>6</td><td>Português</td><td>Geografia</td><td>História</td><td>Matemática</td><td>Português</td><td>Redação</td></tr>
+                            <tr><td>7</td><td>Matemática</td><td>Português</td><td>Geografia</td><td>História</td><td>História</td><td>Redação</td></tr>
+                            <tr><td>8</td><td>História</td><td>Matemática</td><td>Português</td><td>Geografia</td><td>Português</td><td>Redação</td></tr>
+                            <tr><td>9</td><td>Geografia</td><td>Português</td><td>História</td><td>Matemática</td><td>Geografia</td><td>Redação</td></tr>
+                            <tr><td>10</td><td>Português</td><td>História</td><td>Geografia</td><td>Matemática</td><td>Português</td><td>Redação</td></tr>
+                            <tr><td>11</td><td>Matemática</td><td>Geografia</td><td>Português</td><td>História</td><td>Geografia</td><td>Redação</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+            <div class="stat-card"><h3>Progresso Pessoal</h3><div class="chart-box"><canvas id="donutChart"></canvas></div></div>
+            <div class="stat-card"><h3>Curva de Evolução (Questões)</h3><div class="chart-box"><canvas id="lineChart"></canvas></div></div>
+            <div class="stat-card"><h3>Desempenho (Redações)</h3><div class="chart-box"><canvas id="redacaoChart"></canvas></div></div>
+
+            <div class="stat-card" style="grid-column: 1 / -1;">
+                <h3>Controle de Redações</h3>
+                <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
+                    <input type="date" id="dateRedacao" style="background:#1e272e; color:white; border:1px solid #57606f; padding:10px;">
+                    <input type="number" id="notaRedacao" placeholder="Nota (0-100)" step="0.1" min="0" max="100" style="background:#1e272e; color:white; border:1px solid #57606f; padding:10px;">
+                    <button onclick="addRedacao()">ADICIONAR NOTA</button>
+                </div>
+                <table id="redacaoTable"><thead><tr><th>Data</th><th>Nota</th><th>Ação</th></tr></thead><tbody></tbody></table>
+            </div>
+
+            <div class="stat-card" style="grid-column: 1 / -1;">
+                <h3>Registrar Progresso Diário</h3>
+                <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
+                    <input type="date" id="dateInput" style="background:#1e272e; color:white; border:1px solid #57606f; padding:10px;">
+                    <input type="number" id="qtdInput" placeholder="Qtd. Questões" style="background:#1e272e; color:white; border:1px solid #57606f; padding:10px;">
+                    <button onclick="addDailyData()">ADICIONAR LOG</button>
+                </div>
+                <table id="dailyTable"><thead><tr><th>Data</th><th>Questões</th><th>Ação</th></tr></thead><tbody></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let usersDb = JSON.parse(localStorage.getItem('pmes_users_db') || "{}");
+        let charts = {};
+
+        const tasks = {
+            "list-lp": ["Compreensão e interpretação de textos", "Tipologia textual", "Ortografia oficial", "Acentuação gráfica", "Emprego do sinal indicativo de crase", "Emprego das classes de palavras", "Emprego de tempos e modos verbais", "Sintaxe da oração e do período", "Pontuação", "Concordância nominal e verbal", "Regência nominal e verbal", "Significação das palavras", "Redação oficial", "Coesão e coerência", "Reescrita de frases"],
+            "list-rlm": ["Estruturas lógicas", "Lógica de argumentação", "Diagramas lógicos", "Lógica sentencial", "Proposições simples e compostas", "Equivalências lógicas", "Negações lógicas", "Diagramas de Venn e conjuntos", "Análise combinatória", "Probabilidade", "Sequências lógicas", "Problemas aritméticos"],
+            "list-geo": ["O espaço geográfico mundial", "A dinâmica da natureza litosfera", "A dinâmica da natureza atmosfera", "A dinâmica da natureza hidrosfera", "O espaço geográfico brasileiro", "A população brasileira", "A urbanização brasileira", "O campo brasileiro", "A indústria brasileira", "O comércio e os serviços no Brasil", "Região do Espírito Santo aspectos físicos", "Região do Espírito Santo aspectos econômicos", "Geopolítica mundial", "Problemas ambientais", "Globalização"],
+            "list-hist": ["Ocupação do território brasileiro", "Economia colonial", "Processo de independência do Brasil", "Império Brasileiro", "Proclamação da República", "Primeira República", "Era Vargas", "Brasil entre 1945 e 1964", "Regime militar no Brasil", "Redemocratização e Brasil contemporâneo", "História do Espírito Santo período colonial", "História do Espírito Santo período republicano"]
+        };
+
+        Object.keys(tasks).forEach(id => {
+            const cont = document.getElementById(id);
+            tasks[id].forEach((t, index) => {
+                cont.innerHTML += `<label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size: 14px; cursor:pointer;">
+                    <input type="checkbox" class="check" onchange="updateAll()"> 
+                    <strong>${index + 1}.</strong> ${t}
+                </label>`;
+            });
+        });
+
+        function auth(type) {
+            const u = document.getElementById('userInput').value;
+            const p = document.getElementById('passInput').value;
+            if (u === 'admin' && p === 'admin') {
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('admin-view').style.display = 'block';
+                renderAdmin();
+                return;
+            }
+            if(!u || !p) return alert("Preencha Usuário e Senha.");
+            if(type === 'register') {
+                if(usersDb[u]) return alert("Usuário já existe!");
+                usersDb[u] = { pass: p, data: { checks: [], tableHtml: "", redacaoHtml: "" } };
+                localStorage.setItem('pmes_users_db', JSON.stringify(usersDb));
+                alert("Cadastrado!");
+            } else {
+                if(!usersDb[u] || usersDb[u].pass !== p) return alert("Dados incorretos.");
+                currentUser = u;
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('dashboard-wrapper').style.display = 'block';
+                setTimeout(initCharts, 200); 
+                loadUserData();
+            }
+        }
+
+        function renderAdmin() {
+            const tbody = document.querySelector('#adminUserTable tbody');
+            const rankDiv = document.getElementById('rankingList');
+            tbody.innerHTML = '';
+            
+            const allUsers = Object.keys(usersDb).map(u => {
+                const checks = usersDb[u].data.checks || [];
+                const progresso = Math.round((checks.filter(c => c).length / 54) * 100) || 0;
+                return { name: u, progresso: progresso };
+            });
+
+            const sorted = [...allUsers].sort((a, b) => b.progresso - a.progresso);
+            rankDiv.innerHTML = sorted.slice(0, 3).map((u, i) => `
+                <div style="padding:10px; background:${i==0?'#f1c40f':i==1?'#bdc3c7':'#d35400'}; color:black; font-weight:bold; border-radius:4px; display:flex; justify-content:space-between;">
+                    <span>${i+1}º Lugar: ${u.name}</span> <span>${u.progresso}%</span>
+                </div>
+            `).join('');
+
+            allUsers.forEach(u => tbody.innerHTML += `<tr><td>${u.name}</td><td>${u.progresso}%</td><td><button onclick="deleteUser('${u.name}')" style="background:#c0392b;">Excluir</button></td></tr>`);
+            new Chart(document.getElementById('adminChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: allUsers.map(u => u.name), datasets: [{ label: '% de Conclusão', data: allUsers.map(u => u.progresso), backgroundColor: '#7f8c8d' }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function deleteUser(user) {
+            if(confirm(`Tem certeza que deseja excluir ${user}?`)) {
+                delete usersDb[user];
+                localStorage.setItem('pmes_users_db', JSON.stringify(usersDb));
+                renderAdmin();
+            }
+        }
+
+        function initCharts() {
+            charts.donut = new Chart(document.getElementById('donutChart').getContext('2d'), { 
+                type: 'doughnut', data: { datasets: [{ data: [0, 100], backgroundColor: ['#e74c3c', '#3d4956'] }] }, 
+                options: { responsive: true, maintainAspectRatio: false } 
+            });
+            charts.line = new Chart(document.getElementById('lineChart').getContext('2d'), { 
+                type: 'line', data: { labels: [], datasets: [{ label: 'Questões', data: [], borderColor: '#7f8c8d', tension: 0.3 }] }, 
+                options: { responsive: true, maintainAspectRatio: false } 
+            });
+            charts.redacao = new Chart(document.getElementById('redacaoChart').getContext('2d'), { 
+                type: 'line', data: { labels: [], datasets: [{ label: 'Nota', data: [], borderColor: '#3498db', tension: 0.3 }] }, 
+                options: { responsive: true, maintainAspectRatio: false } 
+            });
+            updateAll();
+        }
+
+        function addDailyData() {
+            const date = document.getElementById('dateInput').value;
+            const qtd = document.getElementById('qtdInput').value;
+            if(!date || !qtd) return;
+            document.querySelector('#dailyTable tbody').innerHTML += `<tr><td>${date}</td><td>${qtd}</td><td><button onclick="this.parentElement.parentElement.remove(); updateAll()" style="background:#c0392b;">X</button></td></tr>`;
+            document.getElementById('qtdInput').value = '';
+            updateAll();
+        }
+
+        function addRedacao() {
+            const date = document.getElementById('dateRedacao').value;
+            const nota = document.getElementById('notaRedacao').value;
+            if(!date || !nota) return;
+            document.querySelector('#redacaoTable tbody').innerHTML += `<tr><td>${date}</td><td>${nota}</td><td><button onclick="this.parentElement.parentElement.remove(); updateAll()" style="background:#c0392b;">X</button></td></tr>`;
+            document.getElementById('notaRedacao').value = '';
+            updateAll();
+        }
+
+        function updateAll() {
+            if(!currentUser || !charts.donut) return;
+            const checks = document.querySelectorAll('.check');
+            const count = document.querySelectorAll('.check:checked').length;
+            const total = checks.length;
+            
+            charts.donut.data.datasets[0].data = [count, total - count];
+            charts.donut.update();
+
+            const rows = document.querySelectorAll('#dailyTable tbody tr');
+            const sorted = Array.from(rows).sort((a,b) => new Date(a.cells[0].innerText) - new Date(b.cells[0].innerText));
+            charts.line.data.labels = sorted.map(r => r.cells[0].innerText);
+            charts.line.data.datasets[0].data = sorted.map(r => r.cells[1].innerText);
+            charts.line.update();
+
+            const redRows = document.querySelectorAll('#redacaoTable tbody tr');
+            const sortedRed = Array.from(redRows).sort((a,b) => new Date(a.cells[0].innerText) - new Date(b.cells[0].innerText));
+            charts.redacao.data.labels = sortedRed.map(r => r.cells[0].innerText);
+            charts.redacao.data.datasets[0].data = sortedRed.map(r => r.cells[1].innerText);
+            charts.redacao.update();
+
+            usersDb[currentUser].data.checks = Array.from(checks).map(c=>c.checked);
+            usersDb[currentUser].data.tableHtml = document.querySelector('#dailyTable tbody').innerHTML;
+            usersDb[currentUser].data.redacaoHtml = document.querySelector('#redacaoTable tbody').innerHTML;
+            localStorage.setItem('pmes_users_db', JSON.stringify(usersDb));
+        }
+
+        function loadUserData() {
+            const userData = usersDb[currentUser].data;
+            if(userData.checks) document.querySelectorAll('.check').forEach((c, i) => c.checked = userData.checks[i]);
+            if(userData.tableHtml) document.querySelector('#dailyTable tbody').innerHTML = userData.tableHtml;
+            if(userData.redacaoHtml) document.querySelector('#redacaoTable tbody').innerHTML = userData.redacaoHtml;
+        }
+    </script>
+</body>
+</html>
